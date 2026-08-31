@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 
 struct CodeBreakerView: View {
     // MARK: - Data Owned by me (source of truth)
@@ -9,13 +10,17 @@ struct CodeBreakerView: View {
     
     var body: some View {
         VStack {
-            view(for: game.masterCode)
+            CodeView(code: game.masterCode)
             ScrollView {
                 if !game.isOver {
-                    view(for: game.guess)
+                    CodeView(code: game.guess, selection: $selection, ancillaryView: { guessButton })
                 }
                 ForEach(game.attempts.indices.reversed(), id: \.self) { index in
-                    view(for: game.attempts[index])
+                    CodeView(code: game.attempts[index]) {
+                        if let matches = game.attempts[index].matches {
+                            MatchMarkersView(matches: matches)
+                        }
+                    }
                 }
             }
             
