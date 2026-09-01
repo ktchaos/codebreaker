@@ -10,6 +10,12 @@ struct CodeBreakerView: View {
     
     var body: some View {
         VStack {
+            Button("Restart") {
+                withAnimation(.restart) {
+                    game.restart()
+                    selection = 0
+                }
+            }
             CodeView(code: game.masterCode)
             ScrollView {
                 if !game.isOver {
@@ -24,9 +30,9 @@ struct CodeBreakerView: View {
                 }
             }
             
-            PegChooser(choices: game.pegChoices) { peg in
-                game.setGuessPeg(peg, at: selection)
-                selection = (selection + 1) % game.masterCode.pegs.count
+            if !game.isOver {
+                PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
+                    .transition(.offset(x: 0, y: 200))
             }
         }
         .padding()
@@ -34,7 +40,7 @@ struct CodeBreakerView: View {
     
     var guessButton: some View {
         Button(GuessButton.label) {
-            withAnimation {
+            withAnimation(.guess) {
                 game.attemptGuess()
                 selection = 0
             }
@@ -43,19 +49,17 @@ struct CodeBreakerView: View {
         .minimumScaleFactor(GuessButton.scaleFactor)
     }
     
+    func changePegAtSelection(to peg: Peg) {
+        game.setGuessPeg(peg, at: selection)
+        selection = (selection + 1) % game.masterCode.pegs.count
+    }
     
-    
+    // MARK: - Guess button
     struct GuessButton {
         static let label = "Guess"
         static let minimumFontSize: CGFloat = 8
         static let maximumFontSize: CGFloat = 80
         static let scaleFactor = minimumFontSize / maximumFontSize
-    }
-}
-
-extension Color {
-    static func gray(_ brightness: CGFloat) -> Color {
-        Color(hue: 148/360, saturation: 0, brightness: brightness)
     }
 }
 
