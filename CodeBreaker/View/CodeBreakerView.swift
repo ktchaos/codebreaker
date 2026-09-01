@@ -5,48 +5,65 @@ struct CodeBreakerView: View {
     // MARK: - Data Owned by me (source of truth)
     @State private var game = CodeBreaker(pegChoices: [.blue, .yellow, .red, .green])
     @State private var selection: Int = 0
+    @State private var restarting = false
+    @State private var hideMostRecentMarkers = false
     
     // MARK: - Body
     
     var body: some View {
         VStack {
-            Button("Restart") {
-                withAnimation(.restart) {
-                    game.restart()
-                    selection = 0
-                }
-            }
+            Button("Restart", systemImage: "arrow.circlepath", action: restart)
             CodeView(code: game.masterCode)
             ScrollView {
-                if !game.isOver {
-                    CodeView(code: game.guess, selection: $selection, ancillaryView: { guessButton })
+                if !game.isOver || restarting {
+                    CodeView(code: game.guess, selection: $selection) {
+                        Button(GuessButton.label, action: guess)
+                            .flexibleSystemFont()
+                    }
+                    .animation(nil, value: game.attempts.count)
+                    .opacity(restarting ? 0 : 1)
                 }
                 ForEach(game.attempts.indices.reversed(), id: \.self) { index in
                     CodeView(code: game.attempts[index]) {
-                        if let matches = game.attempts[index].matches {
+                        let showMarkers = !hideMostRecentMarkers || index != game.attempts.count - 1 // the most recent one
+                        if showMarkers, let matches = game.attempts[index].matches {
                             MatchMarkersView(matches: matches)
                         }
                     }
+                    .transition(.attempt(game.isOver))
                 }
             }
             
             if !game.isOver {
                 PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
-                    .transition(.offset(x: 0, y: 200))
+                    .transition(.pegChooser)
             }
         }
         .padding()
     }
     
-    var guessButton: some View {
-        Button(GuessButton.label) {
+    func guess() {
+        withAnimation(.guess) {
+            game.attemptGuess()
+            selection = 0
+            hideMostRecentMarkers = true
+        } completion: {
             withAnimation(.guess) {
-                game.attemptGuess()
-                selection = 0
+                hideMostRecentMarkers = false
             }
         }
-        .font(.system(size: GuessButton.maximumFontSize))
-        .minimumScaleFactor(GuessButton.scaleFactor)
+    }
+    
+    func restart() {
+        withAnimation(.restart) {
+            restarting = true
+        } completion: {
+            withAnimation(.restart) {
+                game.restart()
+                selection = 0
+                restarting = false
+            }
+        }
     }
     
     func changePegAtSelection(to peg: Peg) {
